@@ -12,18 +12,26 @@ A long-only bot that trades Coinbase Wrapped BTC (CBBTC) against USDC on
 
 Two layers share the single position slot:
 
-- **Trend core** — integer EMAs of the close (fast vs slow). When the fast
-  EMA is above the slow EMA and the close sits above both, the bot holds a
-  full-size long. It exits the whole position when the trend breaks, when
-  the close falls a trailing distance under the peak close since entry, or
-  when the position is worth a hard-stop distance under its cost.
-- **Dip scalp** — while flat and the longer trend is not collapsing, a sharp
-  dip under the short moving average that starts turning up opens a
-  half-size long, sold back into the mean, at a fixed profit target, at a
-  fixed stop, or after a maximum holding time.
+- **Trend core** — 1-minute closes are aggregated into 15-minute closes and
+  two integer EMAs (fast vs slow) run over them. The bot holds a full-size
+  long only when the fast EMA is above the slow EMA, the close sits a clear
+  band above the slow EMA, the trend has held for several aggregated bars,
+  the slow EMA itself is rising, the price has not already run a long way
+  in the last hour, and an efficiency ratio (net move over total path) says
+  the recent path is directed movement rather than sideways noise. It exits
+  when the trend breaks, when the close falls a trailing distance under the
+  peak close since entry (the trail tightens once well in profit), or at a
+  hard stop under cost; a losing exit imposes a longer cooldown.
+- **Dip scalp** — while flat, out of cooldown, the price is above the slow
+  EMA (dips are bought only inside an uptrend) and the longer trend is not
+  collapsing, a sharp dip under the short moving average that starts
+  turning up opens a half-size long, sold back into the mean, at a fixed
+  profit target, at a fixed stop, or after a maximum holding time.
 
 A drawdown guard flattens the bot and pauses new entries if equity falls a
-set distance under its peak. Every decision is integer arithmetic on bar
+set distance under its peak, and if no order has filled late in the window
+one small buy keeps the entry eligible under the race guardrail that
+requires at least one trade. Every decision is integer arithmetic on bar
 closes: no network, no wall clock, no randomness, so two runs on the same
 bars send identical orders.
 
